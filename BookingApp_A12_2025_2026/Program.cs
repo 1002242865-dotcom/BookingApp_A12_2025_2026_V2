@@ -8,6 +8,14 @@ namespace BookingApp_A12_2025_2026
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+            // Shadi: Add Support for  Session
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(30); //Shadi: set session timeout
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
 
             var app = builder.Build();
 
@@ -21,6 +29,7 @@ namespace BookingApp_A12_2025_2026
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseSession(); // Shadi: activate Session
 
             app.UseRouting();
 

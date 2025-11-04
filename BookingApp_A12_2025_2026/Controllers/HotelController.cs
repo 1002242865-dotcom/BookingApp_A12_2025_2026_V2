@@ -65,19 +65,116 @@ namespace BookingApp_A12_2025_2026.Controllers
 
         public IActionResult ManageHotels()
         {
-            List<UserType> userTypes = new UserType().GetAllFromDB();
-            ViewBag.userTypes = userTypes;
-
-
-            List<Subject> subjects = Subject.GetAllFromDB();
-            ViewBag.subjects = subjects;
+           List<Hotel> hotels = Hotel.GetAllHotelsFromDB();
+              ViewBag.hotels = hotels;
             return View();
         }
 
-        public IActionResult DoAddNewHotel(Hotel h1)
+        
+
+        public IActionResult DoAddNewHotel(Hotel h1, IFormFile Hotel_Photo_File)
         {
+            if (Hotel_Photo_File != null)
+            {
+                 //upload file and get new file name
+                var newFileName = UploadFile(Hotel_Photo_File, "Photos").Result;
+                h1.Hotel_Photo = "Photos/" + newFileName;
+            }
             int x = Hotel.AddNewHotel(h1);
+            if (x == -1)
+                ViewBag.msg = "حدث خطأ أثناء الاضافة، الرجاء المحاولة لاحقاً";
+            else
+                ViewBag.msg = "تم اضافة الفندق " + h1.Hotel_Name + " بنجاح";
+
+            List<Hotel> hotels = Hotel.GetAllHotelsFromDB();
+            ViewBag.hotels = hotels;
+            return View("ManageHotels");
+        }
+
+        public IActionResult DeleteHotel(int Hotel_Id)
+        {
+            int x = Hotel.DeleteHotelById(Hotel_Id);
+            if (x == -1)
+                ViewBag.msg = "حدث خطأ أثناء الحذف، الرجاء المحاولة لاحقاً";
+            else
+                ViewBag.msg = "تم حذف الفندق بنجاح";
+            List<Hotel> hotels = Hotel.GetAllHotelsFromDB();
+            ViewBag.hotels = hotels;
+            return View("ManageHotels");
+        }
+
+        public IActionResult EditHotel(int Hotel_Id)
+        {
+            Hotel h1 = Hotel.GetHotelById(Hotel_Id);
+            ViewBag.cities = City.GetAllCitiesFromDB();
+            return View(h1);
+        }
+
+        public IActionResult DoUpdateExistedHotel(Hotel h1, IFormFile Hotel_Photo_File)
+        {
+            if (Hotel_Photo_File != null)
+            {
+                //upload file and get new file name
+                var newFileName = UploadFile(Hotel_Photo_File, "Photos").Result;
+                h1.Hotel_Photo = "Photos/" + newFileName;
+            }
+            int x = Hotel.UpdateHotel(h1);
+            if (x == -1)
+                ViewBag.msg = "حدث خطأ أثناء التعديل، الرجاء المحاولة لاحقاً";
+            else
+                ViewBag.msg = "تم تعديل الفندق " + h1.Hotel_Name + " بنجاح";
+            List<Hotel> hotels = Hotel.GetAllHotelsFromDB();
+            ViewBag.hotels = hotels;
+            return View("ManageHotels");
+        }
+
+
+        public IActionResult HotelDetails(int Hotel_Id)
+        {
+            Hotel h = Hotel.GetHotelById(Hotel_Id);
+            ViewBag.h = h;
+            return View(h);
+        }
+
+        public IActionResult LoginHotel()
+        {
             return View();
+        }
+
+        public IActionResult CheckLogin(string Hotel_Username, string Hotel_Password)
+        {
+            Hotel h1 = Hotel.GetHotelByUsernameAndPassword(Hotel_Username, Hotel_Password);
+            if (h1 != null)
+            {
+                //save hotel data in session
+                //HttpContext.Session.SetInt32("Hotel_Id", h1.Hotel_Id);
+                //HttpContext.Session.SetString("Hotel_Name", h1.Hotel_Name);
+                //return RedirectToAction("Index", "HotelDashboard");
+                return View();
+            }
+            else
+            {
+                ViewBag.msg = "خطأ في اسم المستخدم أو كلمة المرور، الرجاء المحاولة مجدداً";
+                return View("LoginHotel");
+            }
+        }
+
+
+        private async Task<string> UploadFile(IFormFile f1, string folder)
+        {
+
+            //Where to Save File and change file name
+            var baseFolder = "wwwroot";
+            var newFileName = DateTime.Now.Ticks.ToString() + "_" + f1.FileName;
+            var filePath = baseFolder + "/" + folder + "/" + newFileName;
+
+            ///stream is good for large files size
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                //async meaning in other thread
+                await f1.CopyToAsync(stream);
+            }
+            return newFileName;
         }
     }
 }
